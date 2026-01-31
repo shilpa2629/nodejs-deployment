@@ -1,0 +1,49 @@
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Clone Repository') {
+            steps {
+                git branch: 'master',
+                    url: 'https://github.com/shilpa2629/nodejs-deployment.git'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    docker.build("node-laptop-app:latest")
+                }
+            }
+        }
+
+        stage('Stop Old Container') {
+            steps {
+                sh '''
+                  docker rm -f node_app || true
+                '''
+            }
+        }
+
+        stage('Run New Container') {
+            steps {
+                sh '''
+                  docker run -d \
+                    --name node_app \
+                    -p 8000:8000 \
+                    node-laptop-app:latest
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "✅ Application deployed successfully"
+        }
+        failure {
+            echo "❌ Deployment failed"
+        }
+    }
+}
